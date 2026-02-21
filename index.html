@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Point of Sale System - Clothing Store</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="container">
+    <!-- Header -->
+    <header class="header">
+      <div class="store-title">
+        <h1>🛍️ CLOTHING STORE</h1>
+        <p class="tagline">Point of Sale System</p>
+      </div>
+      <div class="header-info">
+        <p>Transaction #<span id="transaction-id">0001</span></p>
+        <p id="current-time"></p>
+        <button class="btn btn-secondary" onclick="openToolsModal()" style="padding: 8px 12px; font-size: 12px;">⚙️ Tools</button>
+      </div>
+    </header>
+
+    <!-- Main POS Layout -->
+    <div class="pos-wrapper">
+      <!-- Product Catalog -->
+      <section class="products-section">
+        <div class="section-header">
+          <h2>Dresses Collection</h2>
+          <div style="display: flex; gap: 10px; align-items: center;">
+            <input type="text" id="search-input" placeholder="🔍 Search dresses..." class="search-bar" onkeyup="filterProducts(this.value)">
+            <button class="btn btn-info" onclick="openRecentSalesModal()">📊 Recent Sales</button>
+            <button class="btn btn-warning" onclick="requestStockManagementAccess()">📦 Manage Stock</button>
+          </div>
+        </div>
+        <div class="product-grid" id="product-grid">
+          <!-- Products will be dynamically generated here -->
+        </div>
+      </section>
+
+      <!-- Cart & Checkout -->
+      <section class="cart-section">
+        <h2>Current Transaction</h2>
+        
+        <!-- Cart Items -->
+        <div class="cart-container">
+          <table class="cart-table">
+            <thead>
+              <tr>
+                <th>Item</th>
+                <th>Qty</th>
+                <th>Price</th>
+                <th>Total</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="cart-items">
+              <!-- Cart items will be added here -->
+            </tbody>
+          </table>
+          <div id="empty-cart-message" class="empty-cart">No items in cart</div>
+        </div>
+
+        <!-- Totals -->
+        <div class="cart-summary">
+          <div class="summary-row">
+            <span>Subtotal:</span>
+            <span id="subtotal">$0.00</span>
+          </div>
+          <div class="summary-row">
+            <span>Tax (8%):</span>
+            <span id="tax">$0.00</span>
+          </div>
+          <div class="summary-row total">
+            <span>Total:</span>
+            <span id="total">$0.00</span>
+          </div>
+        </div>
+
+        <!-- Operator Selection -->
+        <div class="payment-section">
+          <label for="operator-select">POS Operator:</label>
+          <select id="operator-select">
+            <option value="">-- Select Operator --</option>
+            <option value="Sarah Johnson">Sarah Johnson</option>
+            <option value="Marcus Williams">Marcus Williams</option>
+            <option value="Emily Chen">Emily Chen</option>
+            <option value="David Martinez">David Martinez</option>
+          </select>
+        </div>
+
+        <!-- Payment Method -->
+        <div class="payment-section">
+          <label for="payment-method">Payment Method:</label>
+          <select id="payment-method">
+            <option value="cash">Cash</option>
+            <option value="card">Card</option>
+            <option value="digital">Digital Wallet</option>
+          </select>
+        </div>
+
+        <!-- Buttons -->
+        <div class="button-group">
+          <button class="btn btn-clear" onclick="clearCart()">Clear Cart</button>
+          <button class="btn btn-primary" onclick="processPayment()">Complete Sale</button>
+        </div>
+      </section>
+    </div>
+
+    <!-- Receipt/Confirmation Modal -->
+    <div id="receipt-modal" class="modal hidden">
+      <div class="modal-content receipt">
+        <h3>Receipt</h3>
+        <div class="receipt-details" id="receipt-details"></div>
+        <div class="receipt-button-group">
+          <button class="btn btn-primary" onclick="closeReceipt()">New Transaction</button>
+          <button class="btn btn-secondary" onclick="openOrdersModal()">View Orders</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Orders/History Modal -->
+    <div id="orders-modal" class="modal hidden">
+      <div class="modal-content orders-modal">
+        <h3>Order History</h3>
+        <div class="orders-list" id="orders-list">
+          <!-- Orders will be displayed here -->
+        </div>
+        <button class="btn btn-primary" onclick="closeOrdersModal()">Back to Receipt</button>
+      </div>
+    </div>
+
+    <!-- Delete Order Modal -->
+    <div id="delete-modal" class="modal hidden">
+      <div class="modal-content delete-modal">
+        <h3>Delete Order</h3>
+        <p>Enter password to delete this order:</p>
+        <input type="password" id="delete-password" placeholder="Enter password" class="delete-password-input">
+        <div class="delete-button-group">
+          <button class="btn btn-clear" onclick="cancelDelete()">Cancel</button>
+          <button class="btn btn-danger" onclick="confirmDelete()">Delete</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Recent Sales Modal -->
+    <div id="recent-sales-modal" class="modal hidden">
+      <div class="modal-content recent-sales-modal">
+        <h3>Recent Sales Summary</h3>
+        <div class="sales-summary-stats">
+          <div class="stat-card">
+            <div class="stat-label">Total Transactions</div>
+            <div class="stat-value" id="total-transactions">0</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Total Revenue</div>
+            <div class="stat-value" id="total-revenue">$0.00</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Average Sale</div>
+            <div class="stat-value" id="average-sale">$0.00</div>
+          </div>
+        </div>
+        <div class="recent-sales-list">
+          <h4>Recent Transactions (Last 10)</h4>
+          <div id="recent-sales-items">
+            <!-- Recent sales will be displayed here -->
+          </div>
+        </div>
+        <button class="btn btn-primary" onclick="closeRecentSalesModal()">Close</button>
+      </div>
+    </div>
+
+    <!-- Password Authentication Modal -->
+    <div id="password-auth-modal" class="modal hidden">
+      <div class="modal-content stock-management-modal">
+        <h3>Access Restricted</h3>
+        <p style="color: #666; margin-bottom: 20px; text-align: center;">Enter password to access stock management</p>
+        
+        <div class="stock-section">
+          <label for="access-password">Password:</label>
+          <input type="password" id="access-password" placeholder="Enter password" class="stock-input" onkeypress="if(event.key==='Enter') verifyAccessPassword()">
+        </div>
+        
+        <div class="button-group">
+          <button class="btn btn-danger" onclick="cancelAccessPassword()">Cancel</button>
+          <button class="btn btn-primary" onclick="verifyAccessPassword()">Access</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Stock Management Modal -->
+    <div id="stock-management-modal" class="modal hidden">
+      <div class="modal-content stock-management-modal">
+        <h3>Manage Stock & Products</h3>
+        
+        <!-- Tab Buttons -->
+        <div style="display: flex; gap: 10px; margin-bottom: 20px; border-bottom: 2px solid #e0e0e0; padding-bottom: 10px;">
+          <button class="tab-btn active" onclick="switchStockTab('edit')">📝 Edit Stock</button>
+          <button class="tab-btn" onclick="switchStockTab('add')">➕ Add New Dress</button>
+        </div>
+        
+        <!-- Edit Stock Tab -->
+        <div id="edit-stock-tab" class="stock-tab">
+          <div class="stock-section">
+            <label for="product-select">Select Product:</label>
+            <select id="product-select" onchange="updateStockDisplay()" class="stock-input">
+              <option value="">-- Select a dress --</option>
+            </select>
+          </div>
+          
+          <div class="stock-section">
+            <label>Current Stock: <span id="current-stock-display">0</span></label>
+          </div>
+          
+          <div class="stock-section">
+            <label for="new-stock-amount">New Stock Amount:</label>
+            <input type="number" id="new-stock-amount" placeholder="Enter new stock amount" min="0" class="stock-input">
+          </div>
+          
+          <div class="button-group">
+            <button class="btn btn-primary" onclick="updateStock()">Update Stock</button>
+            <button class="btn btn-danger" onclick="showDeleteProductConfirm()" style="margin-left: 10px;">🗑️ Delete Product</button>
+          </div>
+        </div>
+        
+        <!-- Add New Dress Tab -->
+        <div id="add-dress-tab" class="stock-tab hidden">
+          <div class="stock-section">
+            <label for="new-dress-name">Dress Name:</label>
+            <input type="text" id="new-dress-name" placeholder="e.g., Elegant Pearl Dress" class="stock-input">
+          </div>
+          
+          <div class="stock-section">
+            <label for="new-dress-price">Price:</label>
+            <div style="display: flex; align-items: center;">
+              <span style="font-weight: 600; margin-right: 5px;">$</span>
+              <input type="number" id="new-dress-price" placeholder="49.99" min="0" step="0.01" class="stock-input" style="flex: 1;">
+            </div>
+          </div>
+          
+          <div class="stock-section">
+            <label for="new-dress-stock">Initial Stock:</label>
+            <input type="number" id="new-dress-stock" placeholder="e.g., 20" min="0" class="stock-input">
+          </div>
+          
+          <div class="button-group">
+            <button class="btn btn-primary" onclick="addNewDress()">Add Dress</button>
+          </div>
+        </div>
+        
+        <!-- Close Button -->
+        <div style="margin-top: 20px; text-align: center;">
+          <button class="btn btn-danger" onclick="closeStockManagementModal()">Close</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tools/Backup Modal -->
+    <div id="tools-modal" class="modal hidden">
+      <div class="modal-content stock-management-modal">
+        <h3>🛠️ Tools & Settings</h3>
+        
+        <div style="display: grid; grid-template-columns: 1fr; gap: 20px; margin: 30px 0;">
+          <!-- Backup Section -->
+          <div style="border: 2px solid #667eea; border-radius: 12px; padding: 20px; background: #f8f9ff;">
+            <h4 style="margin-top: 0; color: #667eea;">💾 Backup Data</h4>
+            <p style="color: #666; font-size: 13px; margin-bottom: 15px;">Download all sales history and inventory to your computer</p>
+            <button class="btn btn-primary" onclick="downloadBackup()" style="width: 100%;">⬇️ Download Backup</button>
+          </div>
+          
+          <!-- Restore Section -->
+          <div style="border: 2px solid #27ae60; border-radius: 12px; padding: 20px; background: #f8fff8;">
+            <h4 style="margin-top: 0; color: #27ae60;">♻️ Restore Data</h4>
+            <p style="color: #666; font-size: 13px; margin-bottom: 15px;">Import a previously backed-up file</p>
+            <input type="file" id="restore-file-input" accept=".json" style="display: none;">
+            <button class="btn btn-info" onclick="document.getElementById('restore-file-input').click()" style="width: 100%;">⬆️ Restore Backup</button>
+          </div>
+          
+          <!-- Export Report Section -->
+          <div style="border: 2px solid #3498db; border-radius: 12px; padding: 20px; background: #f8fbff;">
+            <h4 style="margin-top: 0; color: #3498db;">📊 Export Report</h4>
+            <p style="color: #666; font-size: 13px; margin-bottom: 15px;">Generate a printable sales report</p>
+            <button class="btn btn-info" onclick="exportReport()" style="width: 100%;">📄 Generate Report</button>
+          </div>
+        </div>
+        
+        <div style="text-align: center;">
+          <button class="btn btn-danger" onclick="closeToolsModal()">Close</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Delete Product Modal -->
+    <div id="delete-product-modal" class="modal hidden">
+      <div class="modal-content stock-management-modal">
+        <h3>Delete Product</h3>
+        <p id="delete-product-name" style="color: #666; margin-bottom: 20px;"></p>
+        <p style="color: #ff6b6b; font-weight: bold; margin-bottom: 20px;">⚠️ This action cannot be undone!</p>
+        
+        <div class="stock-section">
+          <label for="delete-product-password">Password:</label>
+          <input type="password" id="delete-product-password" placeholder="Enter password to confirm" class="stock-input">
+        </div>
+        
+        <div class="button-group">
+          <button class="btn btn-clear" onclick="cancelDeleteProduct()">Cancel</button>
+          <button class="btn btn-danger" onclick="confirmDeleteProduct()">Delete Product</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
